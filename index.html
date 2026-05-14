@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Word Scramble – Computer Edition</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      font-family: 'Segoe UI', sans-serif;
+      color: #fff;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.07);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 20px;
+      padding: 36px 32px;
+      width: 440px;
+      text-align: center;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    h1 { font-size: 1.7rem; margin-bottom: 4px; letter-spacing: 1px; }
+    .subtitle { font-size: 0.85rem; color: #aaa; margin-bottom: 20px; }
+
+    /* ── Timer control row ── */
+    .timer-control {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .timer-control label { font-size: 0.8rem; color: #aaa; }
+    .tc-btn {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      font-size: 1.1rem;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.15s;
+      flex: none;
+    }
+    .tc-btn:hover { background: rgba(255,255,255,0.3); }
+    #timeSetting {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #f9a825;
+      min-width: 44px;
+    }
+
+    /* ── Progress ── */
+    .progress-bar {
+      width: 100%; height: 6px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 10px;
+      margin-bottom: 18px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #f9a825;
+      border-radius: 10px;
+      transition: width 0.4s ease;
+    }
+
+    /* ── Stats ── */
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      font-size: 0.9rem;
+      color: #ccc;
+    }
+    .stats span b { color: #fff; }
+
+    /* ── Timer display ── */
+    #timerDisplay {
+      font-size: 1rem;
+      font-weight: 700;
+      transition: color 0.3s;
+    }
+    #timerDisplay.urgent { color: #ef5350; animation: pulse 0.5s infinite alternate; }
+    @keyframes pulse { from { opacity: 1; } to { opacity: 0.4; } }
+
+    .hint { font-size: 0.82rem; color: #90caf9; min-height: 18px; margin-bottom: 10px; }
+
+    .scrambled {
+      font-size: 2.4rem;
+      font-weight: 700;
+      letter-spacing: 8px;
+      color: #f9a825;
+      margin-bottom: 22px;
+      text-transform: uppercase;
+      word-break: break-all;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 2px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      font-size: 1.1rem;
+      text-align: center;
+      outline: none;
+      transition: border 0.2s;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+    }
+    input[type="text"]:focus  { border-color: #f9a825; }
+    input[type="text"].correct { border-color: #66bb6a; background: rgba(102,187,106,0.15); }
+    input[type="text"].wrong   { border-color: #ef5350; background: rgba(239,83,80,0.15); }
+
+    .message { min-height: 22px; margin: 10px 0; font-size: 0.95rem; font-weight: 600; }
+    .message.ok  { color: #66bb6a; }
+    .message.err { color: #ef5350; }
+
+    .buttons { display: flex; gap: 10px; margin-top: 14px; }
+    button {
+      flex: 1; padding: 11px;
+      border: none; border-radius: 10px;
+      font-size: 0.95rem; font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    button:active { transform: scale(0.97); }
+    button:hover  { opacity: 0.88; }
+    #submitBtn { background: #f9a825; color: #1a1a2e; }
+    #nextBtn   { background: #66bb6a; color: #1a1a2e; }
+    #hintBtn   { background: rgba(144,202,249,0.2); color: #90caf9; }
+
+    /* ── End screen ── */
+    /* ── Answer reveal ── */
+    .answer-reveal {
+      display: none;
+      background: rgba(239,83,80,0.12);
+      border: 1px solid rgba(239,83,80,0.4);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-top: 8px;
+      font-size: 0.9rem;
+      text-align: left;
+    }
+    .answer-reveal .ans-word { font-size: 1.1rem; font-weight: 700; color: #ef5350; letter-spacing: 2px; }
+    .answer-reveal .ans-meaning { color: #ccc; margin-top: 4px; font-size: 0.85rem; }
+    #showAnswerBtn { background: rgba(239,83,80,0.2); color: #ef5350; }
+
+    .end-screen { display: none; }
+    .end-screen h2 { font-size: 1.8rem; margin-bottom: 10px; }
+    .end-screen p  { color: #ccc; margin-bottom: 20px; font-size: 1.1rem; }
+    #restartBtn {
+      background: #f9a825; color: #1a1a2e;
+      width: 100%; padding: 13px;
+      border: none; border-radius: 10px;
+      font-size: 1rem; font-weight: 700; cursor: pointer;
+    }
+
+    /* ── Confetti ── */
+    .confetti-piece {
+      position: fixed; top: -10px;
+      border-radius: 2px;
+      animation: confettiFall linear forwards;
+      pointer-events: none; z-index: 999;
+    }
+    @keyframes confettiFall {
+      to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+    }
+
+    /* ── Celebration overlay ── */
+    #celebrationMsg {
+      display: none; position: fixed; inset: 0;
+      align-items: center; justify-content: center;
+      z-index: 998; pointer-events: none;
+    }
+    #celebrationMsg.show { display: flex; }
+    #celebrationMsg span {
+      font-size: 3rem; font-weight: 800;
+      color: #66bb6a;
+      text-shadow: 0 0 30px rgba(102,187,106,0.8);
+      animation: popIn 0.4s ease;
+    }
+    @keyframes popIn {
+      0%   { transform: scale(0.3); opacity: 0; }
+      70%  { transform: scale(1.2); }
+      100% { transform: scale(1);   opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+
+  <!-- Game Screen -->
+  <div id="gameScreen">
+    <h1>🖥️ Word Scramble</h1>
+    <p class="subtitle">Computer Edition</p>
+
+    <!-- Timer control -->
+    <div class="timer-control">
+      <label>Time per word:</label>
+      <button class="tc-btn" id="timeDown">−</button>
+      <span id="timeSetting">30s</span>
+      <button class="tc-btn" id="timeUp2">+</button>
+    </div>
+
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+    <div class="stats">
+      <span>Word <b id="wordNum">1</b> / 20</span>
+      <span id="timerDisplay">⏱ <b id="timer">30</b>s</span>
+    </div>
+
+    <div class="hint" id="hintText"></div>
+    <div class="scrambled" id="scrambledWord"></div>
+
+    <input type="text" id="answerInput" placeholder="TYPE YOUR ANSWER" autocomplete="off" />
+    <div class="message" id="message"></div>
+    <div class="answer-reveal" id="answerReveal">
+      <div class="ans-word" id="ansWord"></div>
+      <div class="ans-meaning" id="ansMeaning"></div>
+    </div>
+
+    <div class="buttons">
+      <button id="hintBtn">💡 Hint</button>
+      <button id="showAnswerBtn">👁 Answer</button>
+      <button id="nextBtn">Next ▶</button>
+      <button id="submitBtn">✔ Submit</button>
+    </div>
+  </div>
+
+  <!-- End Screen -->
+  <div class="end-screen" id="endScreen">
+    <h2>🎉 Game Over!</h2>
+    <p id="finalMsg"></p>
+    <button id="restartBtn">🔄 Play Again</button>
+  </div>
+
+  <!-- Celebration overlay -->
+  <div id="celebrationMsg"><span>🎉 Correct!</span></div>
+</div>
+
+<script>
+  const words = [
+    { word: "MOUSE",    hint: "Input device you click with" },
+    { word: "KEYBOARD", hint: "You type on this" },
+    { word: "MONITOR",  hint: "Screen that displays output" },
+    { word: "BROWSER",  hint: "Used to surf the internet" },
+    { word: "FOLDER",   hint: "Organises files on your computer" },
+    { word: "CURSOR",   hint: "Pointer on the screen" },
+    { word: "NETWORK",  hint: "Connects computers together" },
+    { word: "PRINTER",  hint: "Produces paper copies" },
+    { word: "DESKTOP",  hint: "Main screen of your OS" },
+    { word: "LAPTOP",   hint: "Portable personal computer" },
+    { word: "MEMORY",   hint: "RAM stores data here temporarily" },
+    { word: "PROGRAM",  hint: "A set of instructions for a computer" },
+    { word: "STORAGE",  hint: "Hard drive saves data here" },
+    { word: "PIXEL",    hint: "Smallest unit of a digital image" },
+    { word: "SERVER",   hint: "Provides services to other computers" },
+    { word: "ROUTER",   hint: "Directs internet traffic" },
+    { word: "UPLOAD",   hint: "Send data to the internet" },
+    { word: "REBOOT",   hint: "Restart the computer" },
+    { word: "DRIVER",   hint: "Software that controls hardware" },
+    { word: "BACKUP",   hint: "A copy of your data for safety" },
+  ];
+
+  // ── Audio (Web Audio API – no files needed) ──────────────────────────────
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  function beep(freq = 880, duration = 0.08, vol = 0.3) {
+    const osc  = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.type = 'square';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  // ── State ─────────────────────────────────────────────────────────────────
+  let deck, current, correct, hintUsed, timeLeft, timerInterval;
+  let timePerWord = 30;
+  const URGENT_THRESHOLD = 5; // seconds left when ticking starts
+
+  // ── DOM refs ──────────────────────────────────────────────────────────────
+  const scrambledEl    = document.getElementById('scrambledWord');
+  const answerInput    = document.getElementById('answerInput');
+  const messageEl      = document.getElementById('message');
+  const hintEl         = document.getElementById('hintText');
+  const wordNumEl      = document.getElementById('wordNum');
+  const timerEl        = document.getElementById('timer');
+  const timerDisplay   = document.getElementById('timerDisplay');
+  const progressFill   = document.getElementById('progressFill');
+  const gameScreen     = document.getElementById('gameScreen');
+  const endScreen      = document.getElementById('endScreen');
+  const celebrationMsg = document.getElementById('celebrationMsg');
+  const timeSettingEl  = document.getElementById('timeSetting');
+
+  // ── Timer controls ────────────────────────────────────────────────────────
+  document.getElementById('timeDown').addEventListener('click', () => {
+    if (timePerWord > 10) { timePerWord -= 5; timeSettingEl.textContent = timePerWord + 's'; }
+  });
+  document.getElementById('timeUp2').addEventListener('click', () => {
+    if (timePerWord < 120) { timePerWord += 5; timeSettingEl.textContent = timePerWord + 's'; }
+  });
+
+  // ── Confetti ──────────────────────────────────────────────────────────────
+  function launchConfetti() {
+    const colors = ['#f9a825','#66bb6a','#42a5f5','#ef5350','#ab47bc','#26c6da'];
+    for (let i = 0; i < 60; i++) {
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      el.style.cssText = `
+        left:${Math.random()*100}vw;
+        background:${colors[Math.floor(Math.random()*colors.length)]};
+        width:${6+Math.random()*8}px; height:${6+Math.random()*8}px;
+        animation-duration:${1+Math.random()*1.5}s;
+        animation-delay:${Math.random()*0.4}s;
+        border-radius:${Math.random()>0.5?'50%':'2px'};
+      `;
+      document.body.appendChild(el);
+      el.addEventListener('animationend', () => el.remove());
+    }
+  }
+
+  const celebrationPhrases = ['🎉 Correct!','🌟 Awesome!','🔥 Nailed it!','💯 Perfect!','👏 Brilliant!'];
+
+  function showCelebration() {
+    celebrationMsg.querySelector('span').textContent =
+      celebrationPhrases[Math.floor(Math.random() * celebrationPhrases.length)];
+    celebrationMsg.classList.add('show');
+    launchConfetti();
+    setTimeout(() => celebrationMsg.classList.remove('show'), 1200);
+  }
+
+  // ── Core game ─────────────────────────────────────────────────────────────
+  function scramble(word) {
+    let arr = word.split('');
+    do { arr.sort(() => Math.random() - 0.5); } while (arr.join('') === word);
+    return arr.join('');
+  }
+
+  function startGame() {
+    deck    = [...words].sort(() => Math.random() - 0.5);
+    current = 0;
+    correct = 0;
+    gameScreen.style.display = '';
+    endScreen.style.display  = 'none';
+    loadWord();
+  }
+
+  function loadWord() {
+    clearInterval(timerInterval);
+    hintUsed = false;
+    hintEl.textContent    = '';
+    messageEl.textContent = '';
+    messageEl.className   = 'message';
+    answerInput.value     = '';
+    answerInput.className = '';
+    answerInput.disabled  = false;
+    timerDisplay.classList.remove('urgent');
+    document.getElementById('answerReveal').style.display = 'none';
+    hideNextBtn();
+
+    scrambledEl.textContent = scramble(deck[current].word);
+    wordNumEl.textContent   = current + 1;
+    progressFill.style.width = ((current / words.length) * 100) + '%';
+
+    timeLeft = timePerWord;
+    timerEl.textContent = timeLeft;
+
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      timerEl.textContent = timeLeft;
+
+      // Urgent ticking sound in last N seconds
+      if (timeLeft <= URGENT_THRESHOLD && timeLeft > 0) {
+        timerDisplay.classList.add('urgent');
+        // pitch rises as time runs out
+        beep(600 + (URGENT_THRESHOLD - timeLeft) * 60, 0.07, 0.25);
+      }
+
+      if (timeLeft <= 0) {
+        clearInterval(timerInterval);
+        timeUp();
+      }
+    }, 1000);
+
+    answerInput.focus();
+  }
+
+  function timeUp() {
+    timerDisplay.classList.remove('urgent');
+    showMessage("⏰ Time's up!", 'err');
+    answerInput.disabled = true;
+    showNextBtn();
+  }
+
+  function submit() {
+    const answer = answerInput.value.trim().toUpperCase();
+    if (!answer) return;
+    if (answer === deck[current].word) {
+      clearInterval(timerInterval);
+      timerDisplay.classList.remove('urgent');
+      correct++;
+      answerInput.className = 'correct';
+      answerInput.disabled = true;
+      messageEl.textContent = '';
+      showCelebration();
+      showNextBtn();
+    } else {
+      answerInput.className = 'wrong';
+      showMessage('❌ Wrong! Try again…', 'err');
+      setTimeout(() => {
+        answerInput.value = '';
+        answerInput.className = '';
+        messageEl.textContent = '';
+        messageEl.className = 'message';
+        answerInput.focus();
+      }, 600);
+    }
+  }
+
+  function showNextBtn() {
+    document.getElementById('nextBtn').style.display = 'block';
+    document.getElementById('submitBtn').style.display = 'none';
+  }
+
+  function hideNextBtn() {
+    document.getElementById('nextBtn').style.display = 'none';
+    document.getElementById('submitBtn').style.display = 'block';
+  }
+
+  function nextWord() {
+    hideNextBtn();
+    current++;
+    if (current >= words.length) { endGame(); return; }
+    loadWord();
+  }
+
+  function showHint() {
+    if (hintUsed) return;
+    hintUsed = true;
+    hintEl.textContent = '💡 ' + deck[current].hint;
+  }
+
+  function showMessage(msg, type) {
+    messageEl.textContent = msg;
+    messageEl.className   = 'message ' + type;
+  }
+
+  function endGame() {
+    clearInterval(timerInterval);
+    gameScreen.style.display = 'none';
+    endScreen.style.display  = '';
+    const pct = correct / words.length;
+    const msg = pct >= 0.8 ? '🏆 Excellent work!' : pct >= 0.5 ? '👍 Good job!' : '💪 Keep practising!';
+    document.getElementById('finalMsg').textContent = msg;
+    progressFill.style.width = '100%';
+    if (pct === 1) launchConfetti();
+  }
+
+  // ── Event listeners ───────────────────────────────────────────────────────
+  document.getElementById('submitBtn').addEventListener('click', submit);
+  document.getElementById('nextBtn').addEventListener('click', nextWord);
+  document.getElementById('hintBtn').addEventListener('click', showHint);
+  document.getElementById('showAnswerBtn').addEventListener('click', () => {
+    clearInterval(timerInterval);
+    timerDisplay.classList.remove('urgent');
+    const w = deck[current];
+    document.getElementById('ansWord').textContent    = '📖 ' + w.word;
+    document.getElementById('ansMeaning').textContent = '💬 ' + w.hint;
+    document.getElementById('answerReveal').style.display = 'block';
+    answerInput.disabled = true;
+    showNextBtn();
+  });
+  document.getElementById('restartBtn').addEventListener('click', startGame);
+  answerInput.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+
+  // Unlock AudioContext on first interaction (browser policy)
+  document.addEventListener('click', () => {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }, { once: true });
+
+  startGame();
+</script>
+</body>
+</html>
